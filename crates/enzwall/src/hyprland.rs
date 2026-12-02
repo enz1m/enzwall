@@ -207,8 +207,7 @@ mod tests {
         assert_eq!(super::index("special"), None);
     }
 
-    /// Sabotage: accept maximized windows (`fullscreen` 1). The maximized
-    /// case then reads as covered.
+    // A maximized window is the negative control for fullscreen coverage.
     #[test]
     fn only_a_fullscreen_window_on_the_shown_desktop_covers_the_output() {
         let monitors = serde_json::json!([

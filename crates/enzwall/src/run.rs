@@ -91,12 +91,9 @@ struct App {
     presented: bool,
     closed: bool,
     idle: Option<bool>,
-    // Compositor timestamps (ms) of presented frames, for pacing statistics.
     last_present: Option<u32>,
     intervals: std::collections::VecDeque<f32>,
-    // Most recent frame-callback vblank on the process monotonic clock (ms).
     vblank: Option<f64>,
-    // Smallest seen delay between a callback's timestamp and its arrival.
     callback_delay: Option<f64>,
     refresh_mhz: i32,
     // The pending frame callback belongs to an empty commit used only to
@@ -120,10 +117,8 @@ struct Engine {
     shown: Option<(enzwall_scene::Evaluated, f64)>,
     areas: Vec<Area>,
     loop_fps: u32,
-    // The vblank the next frame is meant for (ms).
     planned: Option<f64>,
-    // Follow every refresh with empty commits instead of timers; timers
-    // alone mis-predict when the compositor's own refresh wanders.
+    // Empty commits track compositor refresh when timer predictions drift.
     tick_mode: bool,
     sleeping: bool,
     asleep: bool,
@@ -332,13 +327,11 @@ impl Engine {
     fn render(&mut self, app: &mut App, qh: &QueueHandle<App>) -> Result<(), String> {
         let period = 1000.0 / Self::refresh_hz(app);
         let now_ms = mono_ms();
-        // Evaluate motion for the vblank this frame will be shown on, so
-        // steps are even however late the process woke.
+        // Sample motion at the target vblank to keep steps uniform despite wakeup jitter.
         let mut target = app.vblank.map_or(now_ms, |v| {
             v + (((now_ms - v) / period).floor().max(0.0) + 1.0) * period
         });
-        // Never show a frame earlier than the one already planned: a wake a
-        // little before its vblank must not land one refresh early.
+        // A wake before the target vblank could present the frame one refresh early.
         if let Some(planned) = self.planned
             && target < planned - period * 0.5
             && !self.dirty
@@ -412,8 +405,6 @@ impl Engine {
                     gpu.renderer.delete(frame);
                 }
             }
-            // Tell the compositor which pixels changed: the old and new areas
-            // of every layer that visibly moved.
             let damage = if full || dim_changed {
                 None
             } else {
@@ -736,8 +727,7 @@ fn pacing(intervals: &std::collections::VecDeque<f32>) -> Option<(f32, f32)> {
 }
 
 fn poll(fds: &mut [libc::pollfd], timeout: Option<Duration>) {
-    // Microsecond timeouts: a wake that lands early finds nothing due and has
-    // to sleep again, one that lands late shows the frame a refresh too late.
+    // A late wake can miss the target refresh.
     let ts = timeout.map(|d| libc::timespec {
         tv_sec: d.as_secs() as libc::time_t,
         tv_nsec: libc::c_long::from(d.subsec_nanos()),

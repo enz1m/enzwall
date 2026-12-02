@@ -195,7 +195,6 @@ pub(crate) struct Renderer {
     /// The same shader with ring fragments outside the band discarded, used
     /// for rings only; the main program when it does not compile.
     ring: Option<(glow::Program, Locations)>,
-    /// Whether the ring program is the one in use.
     ring_bound: std::cell::Cell<bool>,
     vao: glow::VertexArray,
     _vbo: glow::Buffer,
@@ -556,7 +555,6 @@ impl Renderer {
         bounds
     }
 
-    /// Puts the ring program (`ring`) or the main one in use.
     fn bind(&self, ring: bool) {
         let ring = ring && self.ring.is_some();
         if self.ring_bound.replace(ring) != ring {
@@ -1025,8 +1023,7 @@ mod tests {
         (scene, state)
     }
 
-    /// Sabotage: also count a translucent or additive wave as a cover. The
-    /// wave behind it is then cut off where it still shows.
+    // Treating a translucent wave as cover would hide visible layers behind it.
     #[test]
     fn a_wave_is_cut_off_only_below_an_opaque_wave_in_front() {
         let (scene, state) = waves(
