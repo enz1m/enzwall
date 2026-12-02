@@ -6,8 +6,9 @@ use crate::egl::Context;
 use crate::gl::Renderer;
 use crate::stage::Stage;
 use crate::vars::Vars;
-use enzwall_scene::Trigger;
+use enzwall_scene::{Evaluated, Trigger};
 use glow::HasContext;
+use std::borrow::Cow;
 use std::path::Path;
 use std::time::Instant;
 
@@ -251,6 +252,12 @@ pub(crate) fn stream(
     for name in ["host", "user", "cpu", "mem", "battery", "load"] {
         vars.set_custom(name.into(), String::new())?;
     }
+    let looping = stage.scene.has_loops();
+    let mut frames = StreamFrames::new(
+        (still || !looping)
+            && !stage.scene.has_gauges()
+            && u64::from(size.0) * u64::from(size.1) * 4 <= StreamFrames::MAX_BYTES,
+    );
     loop {
         let frame = Instant::now();
         let now = if still {
@@ -258,15 +265,108 @@ pub(crate) fn stream(
         } else {
             start.elapsed().as_secs_f64() + 30.0
         };
-        stage.refresh_texts(&offscreen.renderer, &mut vars, size.1, now)?;
-        stage.draw(&offscreen.renderer, now, size.0, size.1);
-        if out
-            .write_all(&offscreen.read())
-            .and_then(|()| out.flush())
-            .is_err()
-        {
+        let changed = stage.refresh_texts(&offscreen.renderer, &mut vars, size.1, now)?;
+        let mut state = stage.evaluate(now, size.0, size.1);
+        if frames.enabled && !looping {
+            // Only looping layers read the loop clock.
+            state.loop_time = 0.0;
+        }
+        let pixels = frames.frame(!changed.is_empty(), state, |state| {
+            stage.draw_state(&offscreen.renderer, state, now, size.0, size.1);
+            offscreen.read()
+        });
+        if out.write_all(&pixels).and_then(|()| out.flush()).is_err() {
             return Ok(());
         }
+        // An uncached raster is released before the frame sleep.
+        drop(pixels);
         std::thread::sleep(interval.saturating_sub(frame.elapsed()));
+    }
+}
+
+/// The last streamed raster of a scene whose pixels follow only from its text
+/// and evaluated state, so an unchanged frame skips the draw and readback.
+struct StreamFrames {
+    enabled: bool,
+    state: Option<Evaluated>,
+    pixels: Vec<u8>,
+}
+
+impl StreamFrames {
+    const MAX_BYTES: u64 = 8 * 1024 * 1024;
+
+    fn new(enabled: bool) -> Self {
+        Self {
+            enabled,
+            state: None,
+            pixels: Vec::new(),
+        }
+    }
+
+    fn frame(
+        &mut self,
+        texts_changed: bool,
+        state: Evaluated,
+        draw: impl FnOnce(Evaluated) -> Vec<u8>,
+    ) -> Cow<'_, [u8]> {
+        if !self.enabled {
+            return Cow::Owned(draw(state));
+        }
+        if texts_changed || self.state.as_ref() != Some(&state) {
+            // Free the old raster before reading the next one.
+            self.pixels = Vec::new();
+            self.state = Some(state.clone());
+            self.pixels = draw(state);
+        }
+        Cow::Borrowed(&self.pixels)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state(dim: f32) -> Evaluated {
+        Evaluated {
+            layers: Vec::new(),
+            transitioning: false,
+            looping: false,
+            dim,
+            loop_time: 0.0,
+        }
+    }
+
+    #[test]
+    fn stream_frames_redraw_only_when_text_or_state_changes() {
+        let mut frames = StreamFrames::new(true);
+        let mut draws = 0_u8;
+        let mut next = |frames: &mut StreamFrames, changed, s| {
+            frames
+                .frame(changed, s, |_| {
+                    draws += 1;
+                    vec![draws]
+                })
+                .into_owned()
+        };
+        assert_eq!(next(&mut frames, false, state(0.0)), [1]);
+        assert_eq!(next(&mut frames, false, state(0.0)), [1]);
+        assert_eq!(next(&mut frames, true, state(0.0)), [2]);
+        assert_eq!(next(&mut frames, false, state(0.0)), [2]);
+        assert_eq!(next(&mut frames, false, state(0.5)), [3]);
+        assert_eq!(next(&mut frames, false, state(0.5)), [3]);
+    }
+
+    #[test]
+    fn disabled_stream_frames_draw_every_frame() {
+        let mut frames = StreamFrames::new(false);
+        let mut draws = 0_u8;
+        for expected in 1..=3 {
+            let pixels = frames.frame(false, state(0.0), |_| {
+                draws += 1;
+                vec![draws]
+            });
+            assert_eq!(&*pixels, [expected]);
+        }
+        assert!(frames.pixels.is_empty());
     }
 }
