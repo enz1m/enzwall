@@ -65,32 +65,36 @@ pub(crate) fn decode_png(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
     let frame = reader
         .next_frame(&mut buffer)
         .map_err(|e| format!("{}: {e}", path.display()))?;
-    let pixels = &buffer[..frame.buffer_size()];
-    let rgba: Vec<u8> = match frame.color_type {
-        png::ColorType::Rgba => pixels.to_vec(),
-        png::ColorType::Rgb => pixels
-            .chunks_exact(3)
+    buffer.truncate(frame.buffer_size());
+    let premultiply = |v, a| (u32::from(v) * u32::from(a) / 255) as u8;
+    let premultiplied = match frame.color_type {
+        png::ColorType::Rgba => {
+            for p in buffer.as_chunks_mut::<4>().0 {
+                let a = p[3];
+                for v in &mut p[..3] {
+                    *v = premultiply(*v, a);
+                }
+            }
+            buffer
+        }
+        png::ColorType::Rgb => buffer
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2], 255])
             .collect(),
-        png::ColorType::GrayscaleAlpha => pixels
-            .chunks_exact(2)
-            .flat_map(|p| [p[0], p[0], p[0], p[1]])
+        png::ColorType::GrayscaleAlpha => buffer
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|p| {
+                let g = premultiply(p[0], p[1]);
+                [g, g, g, p[1]]
+            })
             .collect(),
-        png::ColorType::Grayscale => pixels.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        png::ColorType::Grayscale => buffer.iter().flat_map(|&g| [g, g, g, 255]).collect(),
         png::ColorType::Indexed => return Err(format!("{}: unexpanded palette", path.display())),
     };
-    let premultiplied = rgba
-        .chunks_exact(4)
-        .flat_map(|p| {
-            let a = u32::from(p[3]);
-            [
-                (u32::from(p[0]) * a / 255) as u8,
-                (u32::from(p[1]) * a / 255) as u8,
-                (u32::from(p[2]) * a / 255) as u8,
-                p[3],
-            ]
-        })
-        .collect();
     Ok((frame.width, frame.height, premultiplied))
 }
 
@@ -442,5 +446,41 @@ impl Stage {
         Some(Duration::from_millis(
             (period - unix_ms.rem_euclid(period) + 5) as u64,
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_png;
+    use png::{BitDepth, ColorType, Encoder};
+
+    #[test]
+    fn png_channels_decode_to_premultiplied_rgba() {
+        let cases: &[(ColorType, &[u8], &[u8])] = &[
+            (
+                ColorType::Rgba,
+                &[127, 254, 1, 128, 9, 17, 230, 0],
+                &[63, 127, 0, 128, 0, 0, 0, 0],
+            ),
+            (ColorType::Rgb, &[9, 17, 230], &[9, 17, 230, 255]),
+            (ColorType::GrayscaleAlpha, &[203, 17], &[13, 13, 13, 17]),
+            (ColorType::Grayscale, &[113], &[113, 113, 113, 255]),
+        ];
+        for &(color, input, expected) in cases {
+            let width = (expected.len() / 4) as u32;
+            let file = tempfile::NamedTempFile::new().expect("temporary PNG");
+            let mut encoder = Encoder::new(file.as_file(), width, 1);
+            encoder.set_color(color);
+            encoder.set_depth(BitDepth::Eight);
+            encoder
+                .write_header()
+                .expect("PNG header")
+                .write_image_data(input)
+                .expect("PNG pixels");
+
+            let (w, h, rgba) = decode_png(file.path()).expect("decoded PNG");
+            assert_eq!((w, h), (width, 1), "{color:?} dimensions");
+            assert_eq!(rgba, expected, "{color:?} pixels");
+        }
     }
 }
