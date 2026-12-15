@@ -155,7 +155,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 [[package]]
 name = "enzui-core"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a4835f0e422765bce55ee4424ec9bd21d1b07cf1#a4835f0e422765bce55ee4424ec9bd21d1b07cf1"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "enzui-icons",
  "enzui-security",
@@ -191,12 +191,12 @@ dependencies = [
 [[package]]
 name = "enzui-icons"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a4835f0e422765bce55ee4424ec9bd21d1b07cf1#a4835f0e422765bce55ee4424ec9bd21d1b07cf1"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 
 [[package]]
 name = "enzui-security"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a4835f0e422765bce55ee4424ec9bd21d1b07cf1#a4835f0e422765bce55ee4424ec9bd21d1b07cf1"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "rustix 1.1.4",
 ]
@@ -204,7 +204,7 @@ dependencies = [
 [[package]]
 name = "enzui-theme"
 version = "0.3.0-alpha.1"
-source = "git+https://github.com/enz1m/enzui.git?rev=a4835f0e422765bce55ee4424ec9bd21d1b07cf1#a4835f0e422765bce55ee4424ec9bd21d1b07cf1"
+source = "git+https://github.com/enz1m/enzui.git?rev=191d2eaf19c33317d20122a03505fe98e12a3307#191d2eaf19c33317d20122a03505fe98e12a3307"
 dependencies = [
  "iced_core",
  "iced_futures",
@@ -252,7 +252,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys",
 ]
 
 [[package]]
@@ -459,7 +459,7 @@ checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 [[package]]
 name = "iced_core"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=8119fb7c5c5e432bdbd3d1bb475b5ad4471690b1#8119fb7c5c5e432bdbd3d1bb475b5ad4471690b1"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=2c35c2f0acee4ba6196640b16e3cce02d51b614a#2c35c2f0acee4ba6196640b16e3cce02d51b614a"
 dependencies = [
  "bitflags 2.13.2",
  "bytes",
@@ -478,7 +478,7 @@ dependencies = [
 [[package]]
 name = "iced_futures"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=8119fb7c5c5e432bdbd3d1bb475b5ad4471690b1#8119fb7c5c5e432bdbd3d1bb475b5ad4471690b1"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=2c35c2f0acee4ba6196640b16e3cce02d51b614a#2c35c2f0acee4ba6196640b16e3cce02d51b614a"
 dependencies = [
  "futures",
  "iced_core",
@@ -491,7 +491,7 @@ dependencies = [
 [[package]]
 name = "iced_runtime"
 version = "0.15.0-dev"
-source = "git+https://github.com/enz1m/enzim-iced.git?rev=8119fb7c5c5e432bdbd3d1bb475b5ad4471690b1#8119fb7c5c5e432bdbd3d1bb475b5ad4471690b1"
+source = "git+https://github.com/enz1m/enzim-iced.git?rev=2c35c2f0acee4ba6196640b16e3cce02d51b614a#2c35c2f0acee4ba6196640b16e3cce02d51b614a"
 dependencies = [
  "bytes",
  "iced_core",
@@ -1222,7 +1222,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.59.0",
+ "windows-sys",
 ]
 
 [[package]]
@@ -1235,7 +1235,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys",
 ]
 
 [[package]]
@@ -1429,7 +1429,7 @@ dependencies = [
  "getrandom",
  "once_cell",
  "rustix 1.1.4",
- "windows-sys 0.61.2",
+ "windows-sys",
 ]
 
 [[package]]
@@ -1839,15 +1839,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e38bc4d79ed67fd075bcc251a1c39b32a1776bbe92e5bef1f0bf1f8c531853b"
 dependencies = [
  "windows-targets",
-]
-
-[[package]]
-name = "windows-sys"
-version = "0.61.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
-dependencies = [
- "windows-link",
 ]
 
 [[package]]
