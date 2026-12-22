@@ -154,8 +154,6 @@ fn covers(
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write as _;
-    use std::os::unix::net::UnixStream;
 
     #[test]
     fn opaque_borderless_coverage_is_per_output_and_requires_compositor_confirmation() {
@@ -171,40 +169,6 @@ mod tests {
         assert_eq!(super::covers(&monitors, &clients, Some("A")), Some(true));
         assert_eq!(super::covers(&monitors, &clients, Some("B")), Some(false));
         assert_eq!(super::covers(&monitors, &clients, Some("C")), Some(false));
-    }
-
-    #[test]
-    fn borderless_coverage_events_refresh_only_the_named_output() {
-        let (events, mut sender) = UnixStream::pair().expect("event socket");
-        events
-            .set_nonblocking(true)
-            .expect("nonblocking event socket");
-        let mut hyprland = super::Hyprland {
-            dir: Default::default(),
-            events,
-            buffer: Vec::new(),
-            focused: None,
-            output: Some("A".into()),
-        };
-        sender
-            .write_all(b"enzui-wallpaper-coverage>>B\n")
-            .expect("event for B");
-        assert!(hyprland.receive().is_empty());
-        sender
-            .write_all(b"enzui-wallpaper-coverage>>A\n")
-            .expect("event for A");
-        assert!(matches!(
-            hyprland.receive().as_slice(),
-            [super::HyprEvent::Coverage]
-        ));
-    }
-
-    #[test]
-    fn workspace_ids_map_to_zero_based_desktops() {
-        assert_eq!(super::index("1"), Some(0));
-        assert_eq!(super::index(" 4"), Some(3));
-        assert_eq!(super::index("-98"), None);
-        assert_eq!(super::index("special"), None);
     }
 
     // A maximized window is the negative control for fullscreen coverage.

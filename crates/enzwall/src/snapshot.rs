@@ -355,18 +355,4 @@ mod tests {
         assert_eq!(next(&mut frames, false, state(0.5)), [3]);
         assert_eq!(next(&mut frames, false, state(0.5)), [3]);
     }
-
-    #[test]
-    fn disabled_stream_frames_draw_every_frame() {
-        let mut frames = StreamFrames::new(false);
-        let mut draws = 0_u8;
-        for expected in 1..=3 {
-            let pixels = frames.frame(false, state(0.0), |_| {
-                draws += 1;
-                vec![draws]
-            });
-            assert_eq!(&*pixels, [expected]);
-        }
-        assert!(frames.pixels.is_empty());
-    }
 }

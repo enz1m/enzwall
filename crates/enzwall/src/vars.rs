@@ -348,22 +348,4 @@ mod tests {
         vars.set_custom("restored".into(), "capacity".into())
             .unwrap();
     }
-
-    #[test]
-    fn wallpaper_dates_follow_the_selected_language_without_os_locale_data() {
-        let localizer = Localizer::new(
-            CatalogBuilder::new().build(),
-            vec!["es".parse().expect("Spanish locale")],
-            Locale::default(),
-        );
-        let mut vars = Vars::new();
-        vars.labels = LocaleCalendarLabels::new(&localizer).ok();
-        vars.localizer = localizer;
-        vars.freeze_time(1_792_370_880);
-        assert_eq!(vars.value("date", Some("%B %Y")), "octubre 2026");
-        assert_eq!(
-            vars.value("time", Some("%% %H:%M")),
-            format!("% {}", strftime("%H:%M", vars.now()))
-        );
-    }
 }

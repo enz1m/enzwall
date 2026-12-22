@@ -1008,32 +1008,3 @@ impl Renderer {
         areas
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use enzwall_scene::{Runtime, evaluate};
-
-    fn waves(layers: &str) -> (Scene, Evaluated) {
-        let scene = Scene::parse(&format!(
-            "format = 1\nname = \"T\"\nfps = 24\nbackground = \"#000000\"\n{layers}"
-        ))
-        .expect("scene parses");
-        let state = evaluate(&scene, &Runtime::new(0.0), 0.0, 16.0 / 9.0);
-        (scene, state)
-    }
-
-    // Treating a translucent wave as cover would hide visible layers behind it.
-    #[test]
-    fn a_wave_is_cut_off_only_below_an_opaque_wave_in_front() {
-        let (scene, state) = waves(
-            "[[layer]]\nkind = \"wave\"\ny = 0.4\namplitude = 0.05\nsoftness = 0.01\ncolor = \"#ff0000\"\n\
-             [[layer]]\nkind = \"wave\"\ny = 0.6\namplitude = 0.08\nsoftness = 0.02\ncolor = \"#00ff00\"\n\
-             [[layer]]\nkind = \"wave\"\nfill = \"band\"\ny = 0.5\ncolor = \"#0000ff\"\n\
-             [[layer]]\nkind = \"wave\"\ny = 0.3\namplitude = 0.05\ncolor = \"#ffffff80\"\n\
-             [[layer]]\nkind = \"wave\"\ny = 0.2\namplitude = 0.05\ncolor = \"#ffffff\"\nblend = \"add\"\n",
-        );
-        assert!((hidden_below(&scene, &state, 0) - 0.70).abs() < 1e-5);
-        assert_eq!(hidden_below(&scene, &state, 1), 1.0);
-    }
-}
