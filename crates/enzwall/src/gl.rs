@@ -172,6 +172,8 @@ pub(crate) struct TextTextures {
     pub fill: Texture,
     pub outline: Option<Texture>,
     pub shadow: Option<Texture>,
+    /// Font size, in pixels.
+    pub em: f32,
     /// Padding added around the glyphs for outline and shadow, in pixels.
     pub pad: f32,
 }
@@ -917,7 +919,7 @@ impl Renderer {
                     } else {
                         (ox.round(), oy.round())
                     };
-                    let em = text.size * h;
+                    let em = tex.em;
                     if let (Some(shadow), Some(texture)) = (&text.shadow, &tex.shadow) {
                         // SAFETY: the borrowed texture belongs to this renderer and its EGL context is current.
                         unsafe { gl.bind_texture(glow::TEXTURE_2D, Some(texture.id)) };

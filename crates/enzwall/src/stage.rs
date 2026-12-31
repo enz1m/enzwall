@@ -1,5 +1,5 @@
 use crate::gl::{Area, GraphData, Renderer, Resources, TextTextures, Texture};
-use crate::text::{Coverage, Fonts, blur, dilate, rasterize};
+use crate::text::{Coverage, Fonts, blur, dilate, line_width, rasterize};
 use crate::vars::Vars;
 use enzwall_scene::{Cadence, Case, Evaluated, Kind, Runtime, Scene, Source, evaluate};
 use std::collections::VecDeque;
@@ -232,7 +232,7 @@ impl Stage {
         &mut self,
         renderer: &Renderer,
         vars: &mut Vars,
-        height: u32,
+        (width, height): (u32, u32),
         now: f64,
     ) -> Result<Vec<usize>, String> {
         self.now = now;
@@ -284,7 +284,15 @@ impl Stage {
                 Case::Lower => string = string.to_lowercase(),
                 Case::AsIs => {}
             }
-            let px = ((text.size * height as f32).round() as u32).max(4);
+            let mut px = ((text.size * height as f32).round() as u32).max(4);
+            if let Some(limit) = text.max_width {
+                let font = self.fonts.font(&self.dir, text.font.as_deref())?;
+                let wide = line_width(font, &string, px as f32, text.tracking);
+                let limit = limit * width as f32;
+                if wide > limit {
+                    px = ((px as f32 * limit / wide) as u32).max(4);
+                }
+            }
             if self.strings[index].as_ref() == Some(&(string.clone(), px)) {
                 continue;
             }
@@ -329,6 +337,7 @@ impl Stage {
                 fill: upload(&fill)?,
                 outline: outline.as_ref().map(upload).transpose()?,
                 shadow: shadow.as_ref().map(upload).transpose()?,
+                em,
                 pad: (em * 0.1).ceil().max(2.0) + pad.ceil(),
             };
             if let Some(old) = self.texts[index].replace(textures) {

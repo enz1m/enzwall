@@ -118,6 +118,22 @@ pub(crate) struct Coverage {
     pub pixels: Vec<u8>,
 }
 
+/// The width of one line of text without padding, in pixels.
+pub(crate) fn line_width(font: &FontVec, text: &str, px: f32, tracking: f32) -> f32 {
+    let scaled = font.as_scaled(PxScale::from(px));
+    let mut width = 0.0;
+    let mut previous = None;
+    for c in text.chars().filter(|c| !c.is_control()) {
+        let id = scaled.glyph_id(c);
+        if let Some(previous) = previous {
+            width += scaled.kern(previous, id) + tracking * px;
+        }
+        width += scaled.h_advance(id);
+        previous = Some(id);
+    }
+    width
+}
+
 /// Rasterises one line of text with `tracking` (em) between letters and
 /// `pad` pixels of empty border for outline and shadow passes.
 pub(crate) fn rasterize(

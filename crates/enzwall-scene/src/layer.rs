@@ -87,6 +87,8 @@ pub struct Text {
     pub align: Align,
     /// Extra space between letters, in em.
     pub tracking: f32,
+    /// Widest the line may be, as a fraction of the output width.
+    pub max_width: Option<f32>,
     pub case: Case,
     /// Outline colour and width in em.
     pub outline: Option<(Rgba, f32)>,
@@ -340,6 +342,10 @@ impl LayerFile {
                     _ => return Err("align must be left, center or right".into()),
                 },
                 tracking: range("tracking", self.tracking.unwrap_or(0.0), -0.2, 2.0)?,
+                max_width: self
+                    .max_width
+                    .map(|width| range("max_width", width, 0.02, 2.0))
+                    .transpose()?,
                 case: match self.case.as_deref().unwrap_or("as-is") {
                     "as-is" => Case::AsIs,
                     "upper" => Case::Upper,

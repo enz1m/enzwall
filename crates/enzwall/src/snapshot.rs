@@ -137,12 +137,12 @@ pub(crate) fn snapshot(
     for step in (0..=64).rev() {
         let at = time - f64::from(step) * 2.0;
         vars.set_demo(at);
-        stage.refresh_texts(&offscreen.renderer, &mut vars, size.1, at)?;
+        stage.refresh_texts(&offscreen.renderer, &mut vars, size, at)?;
     }
     for frame in 0..frames {
         let at = time + f64::from(frame) * interval;
         vars.set_demo(at);
-        stage.refresh_texts(&offscreen.renderer, &mut vars, size.1, at)?;
+        stage.refresh_texts(&offscreen.renderer, &mut vars, size, at)?;
         stage.draw(&offscreen.renderer, at, size.0, size.1);
         let path = if frames > 1 {
             let stem = out.file_stem().and_then(|s| s.to_str()).unwrap_or("frame");
@@ -166,7 +166,7 @@ pub(crate) fn bench(dir: &Path, size: (u32, u32), frames: u32) -> Result<Bench, 
     let offscreen = Offscreen::new(size.0, size.1)?;
     let mut stage = prepare(&offscreen, dir, &[Cue::Workspace(1, 0.5)], Shown::default())?;
     let mut vars = Vars::new();
-    stage.refresh_texts(&offscreen.renderer, &mut vars, size.1, 0.0)?;
+    stage.refresh_texts(&offscreen.renderer, &mut vars, size, 0.0)?;
     let gl = &offscreen.renderer.gl;
     let timer = gl
         .supported_extensions()
@@ -265,7 +265,7 @@ pub(crate) fn stream(
         } else {
             start.elapsed().as_secs_f64() + 30.0
         };
-        let changed = stage.refresh_texts(&offscreen.renderer, &mut vars, size.1, now)?;
+        let changed = stage.refresh_texts(&offscreen.renderer, &mut vars, size, now)?;
         let mut state = stage.evaluate(now, size.0, size.1);
         if frames.enabled && !looping {
             // Only looping layers read the loop clock.

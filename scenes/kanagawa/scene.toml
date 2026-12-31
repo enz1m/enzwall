@@ -215,7 +215,7 @@ source = "seal.png"
 fit = "contain"
 x = 0.85
 y = 0.16
-w = 0.2
+w = 0.14
 h = 0.2
 depth = 0.05
 [[layer.motion]]
@@ -240,6 +240,7 @@ kind = "text"
 text = "{time:%H:%M}"
 font = "ShipporiMincho-ExtraBold"
 size = 0.075
+max_width = 0.115
 x = 0.85
 y = 0.158
 color = "#f4e8d0"

@@ -361,7 +361,7 @@ impl Engine {
             return Ok(());
         };
         let (w, h) = (gpu.size.0 as f32, gpu.size.1 as f32);
-        let changed = stage.refresh_texts(&gpu.renderer, &mut self.vars, gpu.size.1, t)?;
+        let changed = stage.refresh_texts(&gpu.renderer, &mut self.vars, gpu.size, t)?;
         let state = stage.evaluate(t, gpu.size.0, gpu.size.1);
         let gauges = stage.gauges_moving();
         let full = self.dirty
