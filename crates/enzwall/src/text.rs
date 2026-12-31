@@ -200,20 +200,30 @@ pub(crate) fn dilate(source: &Coverage, radius: f32) -> Coverage {
             (d <= radius + 0.5).then_some((dx, dy, (radius + 0.5 - d).clamp(0.0, 1.0)))
         })
         .collect();
-    let mut out = vec![0u8; source.pixels.len()];
+    let at = |x: i32, y: i32| (y * w + x) as usize;
+    let covers = |x: i32, y: i32, value: u8| {
+        x >= 0 && y >= 0 && x < w && y < h && source.pixels[at(x, y)] >= value
+    };
+    let mut out = source.pixels.clone();
     for y in 0..h {
         for x in 0..w {
-            let mut best = 0.0f32;
+            let value = source.pixels[at(x, y)];
+            // Weights fall with distance, so a pixel surrounded by equal or stronger ones
+            // never sets the maximum anywhere else.
+            if value == 0
+                || [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
+                    .iter()
+                    .all(|&(x, y)| covers(x, y, value))
+            {
+                continue;
+            }
             for &(dx, dy, weight) in &offsets {
-                let (sx, sy) = (x + dx, y + dy);
-                if sx >= 0 && sy >= 0 && sx < w && sy < h {
-                    best = best.max(f32::from(source.pixels[(sy * w + sx) as usize]) * weight);
-                    if best >= 255.0 {
-                        break;
-                    }
+                let (x, y) = (x + dx, y + dy);
+                if x >= 0 && y >= 0 && x < w && y < h {
+                    let pixel = &mut out[at(x, y)];
+                    *pixel = (*pixel).max((f32::from(value) * weight) as u8);
                 }
             }
-            out[(y * w + x) as usize] = best as u8;
         }
     }
     Coverage {
@@ -273,5 +283,30 @@ mod tests {
         let normal = rasterize(&font, "09:41", 96.0, 0.0, 2.0).expect("ordinary clock text");
         assert!(normal.pixels.iter().any(|p| *p > 0));
         assert!(rasterize(&font, &"W".repeat(256), 2048.0, 2.0, 1024.0).is_err());
+    }
+    #[test]
+    fn outlines_grow_text_by_the_radius_in_every_direction() {
+        let font = FontVec::try_from_vec(
+            include_bytes!("../../../scenes/_shared/fonts/Fredoka-Bold.ttf").to_vec(),
+        )
+        .expect("bundled Fredoka font");
+        let text = rasterize(&font, "09:41", 48.0, 0.0, 6.0).expect("clock text");
+        let radius = 3.6f32;
+        let (w, h) = (text.width as i32, text.height as i32);
+        let expected: Vec<u8> = (0..w * h)
+            .map(|i| {
+                let (x, y) = (i % w, i / w);
+                let mut best = 0.0f32;
+                for sy in (y - 5).max(0)..(y + 6).min(h) {
+                    for sx in (x - 5).max(0)..(x + 6).min(w) {
+                        let distance = ((sx - x) as f32).hypot((sy - y) as f32);
+                        let weight = (radius + 0.5 - distance).clamp(0.0, 1.0);
+                        best = best.max(f32::from(text.pixels[(sy * w + sx) as usize]) * weight);
+                    }
+                }
+                best as u8
+            })
+            .collect();
+        assert!(dilate(&text, radius).pixels == expected);
     }
 }
