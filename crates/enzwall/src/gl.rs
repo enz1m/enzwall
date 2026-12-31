@@ -172,6 +172,8 @@ pub(crate) struct TextTextures {
     pub fill: Texture,
     pub outline: Option<Texture>,
     pub shadow: Option<Texture>,
+    /// How far the line moves sideways to keep its limits, in pixels.
+    pub shift: f32,
     /// Font size, in pixels.
     pub em: f32,
     /// Padding added around the glyphs for outline and shadow, in pixels.
@@ -899,7 +901,7 @@ impl Renderer {
                         Align::Left => centre.0 - tex.pad,
                         Align::Center => centre.0 - tw / 2.0,
                         Align::Right => centre.0 - tw + tex.pad,
-                    };
+                    } + tex.shift;
                     // Still text snaps to whole pixels for crispness; moving
                     // text keeps its sub-pixel position so it glides.
                     let moving = state.transitioning

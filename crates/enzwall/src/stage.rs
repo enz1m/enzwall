@@ -1,7 +1,7 @@
 use crate::gl::{Area, GraphData, Renderer, Resources, TextTextures, Texture};
 use crate::text::{Coverage, Fonts, blur, dilate, line_width, rasterize};
 use crate::vars::Vars;
-use enzwall_scene::{Cadence, Case, Evaluated, Kind, Runtime, Scene, Source, evaluate};
+use enzwall_scene::{Align, Cadence, Case, Evaluated, Kind, Runtime, Scene, Source, evaluate};
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, Read};
@@ -285,12 +285,28 @@ impl Stage {
                 Case::AsIs => {}
             }
             let mut px = ((text.size * height as f32).round() as u32).max(4);
-            if let Some(limit) = text.max_width {
+            let mut shift = 0.0;
+            if text.max_width.is_some() || text.within.is_some() {
                 let font = self.fonts.font(&self.dir, text.font.as_deref())?;
-                let wide = line_width(font, &string, px as f32, text.tracking);
-                let limit = limit * width as f32;
+                // Equal digits, so that the size stays the same as the time changes.
+                let digits = string.replace(|c: char| c.is_ascii_digit(), "0");
+                let wide = line_width(font, &digits, px as f32, text.tracking);
+                let (left, right) = text.within.unwrap_or((f32::MIN, f32::MAX));
+                let limit = (right - left).min(text.max_width.unwrap_or(f32::MAX)) * width as f32;
+                let mut line = wide;
                 if wide > limit {
                     px = ((px as f32 * limit / wide) as u32).max(4);
+                    line = limit;
+                }
+                if text.within.is_some() {
+                    let start = layer.base.x * width as f32
+                        - match text.align {
+                            Align::Left => 0.0,
+                            Align::Center => line / 2.0,
+                            Align::Right => line,
+                        };
+                    let (left, right) = (left * width as f32, right * width as f32);
+                    shift = start.min(right - line).max(left) - start;
                 }
             }
             if self.strings[index].as_ref() == Some(&(string.clone(), px)) {
@@ -337,6 +353,7 @@ impl Stage {
                 fill: upload(&fill)?,
                 outline: outline.as_ref().map(upload).transpose()?,
                 shadow: shadow.as_ref().map(upload).transpose()?,
+                shift,
                 em,
                 pad: (em * 0.1).ceil().max(2.0) + pad.ceil(),
             };

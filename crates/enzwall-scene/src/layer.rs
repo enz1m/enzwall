@@ -89,6 +89,8 @@ pub struct Text {
     pub tracking: f32,
     /// Widest the line may be, as a fraction of the output width.
     pub max_width: Option<f32>,
+    /// Left and right limits of the line, as fractions of the output width.
+    pub within: Option<(f32, f32)>,
     pub case: Case,
     /// Outline colour and width in em.
     pub outline: Option<(Rgba, f32)>,
@@ -346,6 +348,13 @@ impl LayerFile {
                     .max_width
                     .map(|width| range("max_width", width, 0.02, 2.0))
                     .transpose()?,
+                within: match self.within {
+                    Some([left, right]) if 0.0 <= left && left + 0.02 <= right && right <= 1.0 => {
+                        Some((left, right))
+                    }
+                    Some(_) => return Err("within must be two rising values from 0 to 1".into()),
+                    None => None,
+                },
                 case: match self.case.as_deref().unwrap_or("as-is") {
                     "as-is" => Case::AsIs,
                     "upper" => Case::Upper,

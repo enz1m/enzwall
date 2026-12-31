@@ -56,6 +56,7 @@ pub(crate) struct LayerFile {
     pub repeat: Option<[f32; 2]>,
     pub tracking: Option<f32>,
     pub max_width: Option<f32>,
+    pub within: Option<[f32; 2]>,
     pub case: Option<String>,
     pub outline: Option<String>,
     pub outline_width: Option<f32>,
