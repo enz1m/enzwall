@@ -49,3 +49,7 @@ Run `scripts/check` for formatting, Clippy and the test suite.
 
 Enzwall is MIT-licensed. The bundled fonts include their SIL Open Font License
 notices and source records. [MIT license](LICENSE) · [Bundled fonts](scenes/_shared/fonts)
+
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
